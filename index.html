@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<!-- 구글 밖(GitHub Pages)에서 열 때용. 구글 안에서는 doGet 의 setTitle · addMetaTag 가 씀 -->
+<title>출근 당번표</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F1F5F9; --card:#FFFFFF; --text:#0F172A; --sub:#64748B; --line:#E2E8F0;
+    --blue:#2563EB; --blue-bg:#DBEAFE; --orange:#EA580C; --orange-bg:#FFEDD5;
+    --red:#DC2626; --red-bg:#FEE2E2; --green:#16A34A; --green-bg:#DCFCE7; --gray-bg:#F1F5F9;
+    --nav:#1E293B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:24px;position:relative}
+  header{background:var(--nav);color:#fff;padding:18px 20px 16px;display:flex;justify-content:space-between;align-items:center}
+  header h1{font-size:18px;font-weight:800;letter-spacing:-.3px}
+  header .who.syncing::after{content:' ⟳';opacity:.7}
+  header .who{font-size:13px;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:999px;cursor:pointer}
+  main{padding:16px}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+  .card h2{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:10px}
+  .hero{background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff}
+  .hero.late{background:linear-gradient(135deg,#EA580C,#C2410C)}
+  .hero h2{color:rgba(255,255,255,.8)}
+  .hero .big{font-size:28px;font-weight:800;letter-spacing:-.5px}
+  .hero .mid{font-size:15px;margin-top:4px;opacity:.95}
+  .dday{display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .date{width:64px;font-weight:700}
+  .row .dow{width:24px;color:var(--sub)}
+  .row .note{flex:1;color:var(--sub);font-size:13px;text-align:right}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
+  .p9{background:var(--blue-bg);color:var(--blue)} .p10{background:var(--orange-bg);color:var(--orange)}
+  .poff{background:var(--gray-bg);color:var(--sub)} .phol{background:var(--red-bg);color:var(--red)}
+  .pwfh{background:var(--green-bg);color:var(--green)}
+  .today-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .slot{border-radius:12px;padding:12px}
+  .slot b{display:block;font-size:13px;margin-bottom:4px}
+  .slot.s9{background:var(--blue-bg);color:#1E40AF} .slot.s10{background:var(--orange-bg);color:#9A3412}
+  .muted{color:var(--sub);font-size:13px}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  .btn-primary{background:var(--blue);color:#fff} .btn-primary:disabled{background:#94A3B8}
+  .btn-ghost{background:var(--gray-bg);color:var(--text)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+  .chip.on{border-color:var(--blue);background:var(--blue-bg);color:var(--blue)}
+  .chip small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+  .seg{display:flex;background:var(--gray-bg);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-family:inherit;font-weight:700;font-size:14px;color:var(--sub);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  label.f{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:16px 0 8px}
+  input[type=date],input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;background:#fff}
+  .preview{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:12px;margin-top:16px;font-size:14px;line-height:1.7}
+  .warn{color:var(--red);font-weight:700}
+  .owe{color:var(--red);font-weight:700} .lend{color:var(--green);font-weight:700}
+  /* 달력 */
+  .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .cal-head b{font-size:20px;font-weight:800}
+  .cal-head button{border:0;background:var(--gray-bg);width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+  .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .wd{text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:4px 0}
+  .wd.sun{color:var(--red)} .wd.sat{color:var(--blue)}
+  .cell{min-height:58px;border-radius:10px;background:#fff;padding:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid transparent}
+  .cell.out{background:transparent;cursor:default}
+  .cell .n{font-size:13px;font-weight:700}
+  .cell.sun .n,.cell.hol .n{color:var(--red)} .cell.sat .n{color:var(--blue)}
+  .cell.today{border-color:var(--text)}
+  .cell.sel{background:#EEF2FF;border-color:var(--blue)}
+  .cell .tag{font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px}
+  .cell .hn{font-size:9px;color:var(--red);text-align:center;line-height:1.1}
+  .cell.full{min-height:96px;align-items:stretch;padding:3px;gap:2px}
+  .cell.full .n{padding-left:2px}
+  .blk{border-radius:5px;padding:2px 1px;font-size:10px;line-height:1.25;text-align:center;font-weight:500}
+  .blk.b9{background:var(--blue-bg);color:#1E40AF} .blk.b10{background:var(--orange-bg);color:#9A3412}
+  .blk .me{font-weight:800;text-decoration:underline;text-underline-offset:2px}
+  .blk.b9.mine{background:var(--blue);color:#fff} .blk.b10.mine{background:var(--orange);color:#fff}
+  .blk.mine .me{text-decoration:none}
+  .cell .off{font-size:9px;color:var(--sub);text-align:center}
+  /* 교환한 날 (2026-12-03 시안 ②-나): 칸 보라 점선 + 바뀐 이름 보라 바탕 */
+  .cell.xday:not(.today):not(.sel){border:1.5px dashed #7C3AED}
+  .xline{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:10px;background:#F3E8FF;color:#6B21A8;font-size:14px;font-weight:700}
+  .xline span{flex:1} .xline small{font-weight:500}
+  .cell.past{opacity:.6}
+  .grid7.tight{gap:3px}
+  .hero.mini{display:flex;justify-content:space-between;align-items:flex-end;padding:14px 16px;cursor:pointer}
+  .hero.mini h2{margin-bottom:4px}
+  .hero.mini .big{font-size:22px}
+  .hero.mini .mid{margin:0;font-weight:700}
+  .card.slim{padding:12px 16px;font-size:14px;cursor:pointer}
+  .card.cal{padding:12px 8px}
+  .mchips{display:flex;gap:6px;overflow-x:auto;padding:0 4px 10px;scrollbar-width:none}
+  .mchips::-webkit-scrollbar{display:none}
+  .mchips button{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:13px;color:var(--sub);cursor:pointer}
+  .mchips button.on{background:var(--text);border-color:var(--text);color:#fff}
+  .cal-head{padding:0 4px}
+  .myline{border-radius:12px;padding:12px 14px;font-size:16px}
+  .myline.p9{background:var(--blue);color:#fff} .myline.p10{background:var(--orange);color:#fff}
+  .myline.poff{background:var(--gray-bg);color:var(--sub)}
+  .myline.pwfh{background:var(--green-bg);color:var(--green)}
+  .wfhban{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--green-bg);color:var(--green);font-size:14px;font-weight:700}
+  .swgrp{border:1px solid #E2E8F0;border-radius:12px;padding:10px;margin-top:8px}
+  .swgh{font-size:14px;font-weight:700;margin-bottom:6px}
+  .dtag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+  .dtag-e{background:#DBEAFE;color:#1D4ED8}.dtag-f{background:var(--green-bg);color:var(--green)}
+  .cell .wfh{font-size:9px;color:var(--green);text-align:center;font-weight:700}
+  .owegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .owecard{border-radius:14px;padding:14px;text-align:center;background:var(--gray-bg)}
+  .owecard .who{font-weight:800;font-size:15px}
+  .owecard .num{font-size:34px;font-weight:800;line-height:1.2;margin:4px 0}
+  .owecard .num small{font-size:15px;margin-left:2px}
+  .owecard .lbl{font-size:12px;font-weight:700}
+  .owecard.owe{background:var(--red-bg);color:var(--red)} .owecard.lend{background:var(--green-bg);color:var(--green)}
+  .owecard.zero{color:var(--sub)}
+  .zero{color:var(--sub)}
+  .legend{display:flex;gap:8px;margin-top:10px;padding:0 4px;font-size:12px;color:var(--sub);align-items:center;flex-wrap:wrap}
+  /* 통계 */
+  table.st{width:100%;border-collapse:collapse;font-size:14px}
+  table.st th{font-size:12px;color:var(--sub);font-weight:700;text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  table.st td{text-align:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.st td:first-child{text-align:left;font-weight:700}
+  .bar{height:8px;border-radius:4px;background:var(--gray-bg);overflow:hidden;display:flex}
+  .bar i{display:block;height:100%}
+  /* 하단 탭 */
+  nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;padding:4px 0;box-shadow:0 2px 6px rgba(15,23,42,.06)}
+  nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:700;color:#64748B;padding:6px 0;cursor:pointer}
+  nav button span{display:block;font-size:20px;margin-bottom:1px;filter:grayscale(1);opacity:.55}
+  nav button.on{color:var(--blue);box-shadow:inset 0 -3px 0 var(--blue)} nav button.on span{filter:none;opacity:1}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--text);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;z-index:9}
+  .toast.show{opacity:1}
+  .loading{text-align:center;padding:80px 0;color:var(--sub)}
+  .spin{width:32px;height:32px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .namepick .chip{flex:1 1 40%;text-align:center;padding:18px;font-size:18px}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .modal[hidden]{display:none}
+  .msheet{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+  .msheet h3{font-size:18px;margin-bottom:8px}
+  .msheet p{color:var(--sub);font-size:14px;line-height:1.6}
+  .mbtns{display:flex;gap:8px;margin-top:18px}
+  .pin{width:100%;font-size:28px;letter-spacing:12px;text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;font-family:inherit}
+  .x{border:0;background:none;color:var(--red);font-weight:700;font-family:inherit;cursor:pointer;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h1>⏰ 출근 당번표</h1><div class="who" id="who" onclick="pickName()"></div></header>
+  <nav id="nav">
+    <button data-tab="home" class="on"><span>📅</span>당번표</button>
+    <button data-tab="swap"><span>🔄</span>교환</button>
+    <button data-tab="owe"><span>🔁</span>내역 관리</button>
+    <button data-tab="debt"><span>✍️</span>지난 기록</button>
+    <button data-tab="fair"><span>📊</span>통계</button>
+  </nav>
+  <main id="view"><div class="loading"><div class="spin"></div>불러오는 중…</div></main>
+
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden><div class="msheet">
+  <h3 id="mTitle"></h3><div id="mBody"></div>
+  <div class="mbtns"><button class="btn btn-ghost" id="mCancel">취소</button><button class="btn btn-primary" id="mOk">확인</button></div>
+</div></div>
+
+<script>
+const S = { data:null, me:null, tab:'home', ym:null, sel:null, form:{} };
+const DOW = ['일','월','화','수','목','금','토'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+try { S.me = localStorage.getItem('dangbeon_me'); } catch (e) {}
+
+// ---------- 서버 통신 ----------
+// 구글 안(/exec)에서 열리면 google.script.run, 밖(GitHub Pages)에서 열리면 주소로 주고받음 (2026-12-11, docs/06 7절)
+// 밖에서 열 때 링크 끝 #api=배포ID 로 서버를 알려 주고, 기기에 저장해 다음부터는 #이 없어도 됨
+const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const API_KEY = 'dangbeon_api';
+const API = (() => {
+  if (IN_GAS) return '';
+  let v = '';
+  try { v = new URLSearchParams(location.hash.slice(1)).get('api') || ''; } catch (e) {}
+  if (v) { try { localStorage.setItem(API_KEY, v); } catch (e) {} }
+  else { try { v = localStorage.getItem(API_KEY) || ''; } catch (e) {} }
+  if (!v) return '';
+  return /^https?:/.test(v) ? v : `https://script.google.com/macros/s/${encodeURIComponent(v)}/exec`;
+})();
+function call(fn, arg) {
+  if (IN_GAS) return new Promise((ok, no) => {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](arg);
+  });
+  if (!API) return Promise.reject(new Error('앱 주소가 잘못됐어요. 처음 받은 링크로 다시 열어 주세요.'));
+  // credentials: 'omit' → 구글 로그인 정보를 보내지 않음 (계정 여러 개 문제를 피하는 핵심)
+  return fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+                      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, arg }) })
+    .then(r => { if (!r.ok) throw new Error('서버 응답 오류 (' + r.status + ')'); return r.json(); },
+          () => { throw new Error('인터넷 연결을 확인해 주세요.'); })
+    .then(r => { if (!r.ok) throw new Error(r.error); return r.data; });
+}
+const DATA_KEY = 'dangbeon_data_v1';
+function load() {
+  // 1) 마지막으로 본 내용을 바로 표시
+  try {
+    const cached = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+    if (cached && cached.days) { cached.today = iso(new Date()); setData(cached); render(); setSync(true); }
+  } catch (e) {}
+  // 2) 최신 내용을 받아와 바꿈
+  call('getData').then(d => { setData(d); saveLocal(d); render(); setSync(false); })
+    .catch(e => {
+      setSync(false);
+      if (!S.data) $('#view').innerHTML = `<div class="card warn">불러오지 못했어요: ${esc(e.message)}</div>`;
+      else toast('최신 내용을 못 불러왔어요. 잠시 후 다시 열어 주세요.');
+    });
+}
+function saveLocal(d) { try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch (e) {} }
+function setSync(on) { const w = $('#who'); if (w) w.classList.toggle('syncing', on); }
+function setData(d) {
+  S.data = d;
+  S.map = {}; d.days.forEach(x => S.map[x.d] = x);
+  if (S.me && !d.staff.includes(S.me)) S.me = null;
+  if (!S.ym) S.ym = d.today.slice(0, 7);
+}
+
+// ---------- 날짜 도우미 ----------
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const md = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}`; };
+const dow = s => DOW[parse(s).getDay()];
+const G = () => ({ e:S.data.g[0], eEnd:S.data.g[1], l:S.data.g[2], lEnd:S.data.g[3] });
+const timeOf = (day, name) => day ? day.t[S.data.staff.indexOf(name)] || '' : '';
+const WFH = '재택';
+const pillCls = t => t === G().e ? 'p9' : t === G().l ? 'p10' : t === '휴무' ? 'poff' : t === WFH ? 'pwfh' : 'phol';
+const pill = t => t ? `<span class="pill ${pillCls(t)}">${esc(t)}</span>` : '';
+const namesAt = (day, t) => S.data.staff.filter((n, i) => day.t[i] === t);
+function dayLabel(day) {
+  if (!day) return '';
+  if (day.k === '주말') return '주말';
+  if (day.k === '공휴일') return day.n || '공휴일';
+  return '';
+}
+
+// ---------- 공통 ----------
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0,0); });
+
+function render() {
+  if (!S.data) return;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  $('#who').textContent = S.me ? `${S.me}님 ▾` : '이름 선택';
+  if (!S.me) return pickName();
+  ({ home:renderHome, swap:renderSwap, owe:renderOwe, debt:renderDebt, fair:renderFair })[S.tab]();
+}
+
+function pickName() {
+  if (!S.data) return;
+  $('#view').innerHTML = `<div class="card"><h2>누구세요?</h2><p class="muted" style="margin-bottom:14px">이 기기에 기억해 둘게요. 위쪽 이름을 누르면 바꿀 수 있어요.<br>보기는 바로 되고, 신청·기록할 때만 본인 비밀번호를 물어봐요.</p>
+    <div class="chips namepick">${S.data.staff.map(n => `<button class="chip" onclick="setMe('${esc(n)}')">${esc(n)}</button>`).join('')}</div></div>`;
+}
+function setMe(n) { S.me = n; try { localStorage.setItem('dangbeon_me', n); } catch (e) {} render(); }
+
+// ---------- 정산 계산 ----------
+// 당번 두 가지 (2026-11-30): e = 9시 당번, f = 금요일 출근 당번(재택인 사람과 출근하는 사람이 맞바꿈). 서로 상쇄하지 않음
+const DUTY = { e: '9시 당번', f: '금요일 출근 당번' };
+/** 맞바꾸기 한 건의 종류: 그날 두 사람 중 한 명만 재택이면 금요일 출근 당번 */
+function exKind(x) {
+  const day = S.map[x.d];
+  if (!day) return 'e';
+  return (timeOf(day, x.who) === WFH) !== (timeOf(day, x.partner) === WFH) ? 'f' : 'e';
+}
+/** 미리보기용: 내 시간 a, 상대 시간 b로 맞바꾸면 어느 당번인지 */
+const swapKind = (a, b) => (a === WFH) !== (b === WFH) ? 'f' : 'e';
+/** 이 앱에서 금요일 출근 당번이 쓰이는지 (재택 날이 있거나 기록이 있으면) */
+const hasFri = () => S.data.days.some(d => d.t.includes(WFH)) || (S.data.debts || []).some(x => x.kind === 'f');
+function balances(kind) {
+  const st = S.data.staff, b = {};
+  st.forEach(a => { b[a] = {}; st.forEach(c => b[a][c] = 0); });
+  S.data.ex.forEach(x => { if (st.includes(x.who) && st.includes(x.partner) && exKind(x) === kind) b[x.who][x.partner]++; });
+  (S.data.debts || []).forEach(x => { if (st.includes(x.debtor) && st.includes(x.lender) && (x.kind || 'e') === kind) b[x.debtor][x.lender] += x.n; });
+  return (a, c) => b[a][c] - b[c][a];   // 양수: a가 c에게 갚을 것
+}
+
+// ---------- 🏠 홈 = 한 달 달력 ----------
+function renderHome() {
+  const g = G(), me = S.me, today = S.data.today;
+  // 다음 출근 (작은 카드)
+  let next = null;
+  for (let i = 0; i < 60 && !next; i++) {
+    const d = addDays(today, i), day = S.map[d], t = timeOf(day, me);
+    if (day && day.k === '근무' && (t === g.e || t === g.l)) next = { d, t };
+  }
+  let hero = `<div class="card hero mini"><div><h2>다음 출근</h2><div class="big">일정 없음</div></div></div>`;
+  if (next) {
+    const diff = Math.round((parse(next.d) - parse(today)) / 864e5);
+    const dd = diff === 0 ? '오늘' : diff === 1 ? '내일' : `${diff}일 뒤`;
+    const end = next.t === g.e ? g.eEnd : g.lEnd;
+    hero = `<div class="card hero mini ${next.t === g.l ? 'late' : ''}" onclick="selDay('${next.d}', true)">
+      <div><h2>다음 출근 · ${dd}</h2><div class="big">${md(next.d)} (${dow(next.d)}) ${next.t}</div></div>
+      <div class="mid">${end} 퇴근</div></div>`;
+  }
+  // 정산 한 줄
+  const lines = ['e', 'f'].map(k => {
+    const bal = balances(k), owes = [];
+    S.data.staff.forEach(o => { if (o === me) return; const v = bal(me, o);
+      if (v > 0) owes.push(`<span class="owe">${esc(o)} ${v}회 갚을 것</span>`);
+      if (v < 0) owes.push(`<span class="lend">${esc(o)} ${-v}회 받을 것</span>`); });
+    return owes.length ? `<div>🔁 ${DUTY[k]}: ${owes.join(' · ')}</div>` : '';
+  }).filter(String);
+  const settle = lines.length ? `<div class="card slim" style="display:flex;align-items:center;gap:8px" onclick="S.tab='owe';render()"><div style="flex:1">${lines.join('')}</div> ›</div>` : '';
+
+  $('#view').innerHTML = hero + calendarCard() + `<div class="card" id="detail">${detailHtml()}</div>` + settle;
+  const chip = document.querySelector('.mchips .on');
+  if (chip && chip.scrollIntoView) chip.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+function calendarCard() {
+  const g = G(), [y, m] = S.ym.split('-').map(Number);
+  // 월 버튼: 이번 달부터 당번표 끝 달까지
+  const lastDay = S.data.days.length ? S.data.days[S.data.days.length - 1].d : S.data.today;
+  const months = [];
+  for (let d = new Date(+S.data.today.slice(0,4), +S.data.today.slice(5,7) - 2, 1);
+       iso(d).slice(0,7) <= lastDay.slice(0,7); d.setMonth(d.getMonth() + 1)) months.push(iso(d).slice(0,7));
+  const chips = months.map(k => {
+    const [yy, mm] = k.split('-').map(Number);
+    const label = (mm === 1 || k === months[0]) ? `${String(yy).slice(2)}년 ${mm}월` : `${mm}월`;
+    return `<button class="${k === S.ym ? 'on' : ''}" onclick="goMonth('${k}')">${label}</button>`;
+  }).join('');
+
+  const first = new Date(y, m-1, 1), start = new Date(first); start.setDate(1 - first.getDay());
+  let cells = DOW.map((d, i) => `<div class="wd ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const dt = new Date(start); dt.setDate(start.getDate() + i);
+    const d = iso(dt), day = S.map[d], inMonth = dt.getMonth() === m-1;
+    if (!inMonth) { if (i >= 35 && dt.getDay() === 0) break; cells += `<div class="cell out"></div>`; continue; }
+    const cls = ['cell full', dt.getDay()===0?'sun':'', dt.getDay()===6?'sat':'', day&&day.k==='공휴일'?'hol':'',
+                 d===S.data.today?'today':'', d===S.sel?'sel':'', d<S.data.today?'past':'',
+                 S.data.ex.some(x => x.d === d && mineEx(x))?'xday':''].join(' ');
+    cells += `<div class="${cls}" onclick="selDay('${d}')"><span class="n">${dt.getDate()}</span>${dayBlocks(day)}</div>`;
+  }
+  return `<div class="card cal"><div class="mchips">${chips}</div>
+    <div class="cal-head"><button onclick="moveMonth(-1)">‹</button><b>${y}년 ${m}월</b><button onclick="moveMonth(1)">›</button></div>
+    <div class="grid7 tight">${cells}</div>
+    <div class="legend"><span class="pill p9">${g.e}</span><span class="pill p10">${g.l}</span>진한 칸은 내 당번, 테두리 칸은 오늘</div>
+    <div class="legend">보라 점선 칸은 내가 교환한 날 (누르면 내용이 보여요)</div></div>`;
+}
+
+function detailHtml() {
+  const g = G(), me = S.me, sd = S.sel && S.map[S.sel];
+  if (!sd) return '<p class="muted">📌 날짜를 누르면 그날 내가 당번인지 보이고, 바로 교환 신청할 수 있어요.</p>';
+  const head = `<h2>${md(S.sel)} (${dow(S.sel)})</h2>`;
+  if (sd.k !== '근무') return head + `<p class="muted">${esc(dayLabel(sd))} · 쉬는 날</p>`;
+  const my = timeOf(sd, me), end = my === g.e ? g.eEnd : my === g.l ? g.lEnd : '';
+  const myLine = `<div class="myline ${pillCls(my)}">나는 <b>${my === WFH ? '🏠 ' : ''}${esc(my)}${my === '휴무' || my === WFH ? '' : ' 출근'}</b>${end ? ` · ${end} 퇴근` : ''}</div>`;
+  const future = S.sel >= S.data.today;
+  const xall = S.data.ex.filter(x => x.d === S.sel), xs = xall.filter(mineEx);   // 내가 들어간 교환만 보여 줌
+  return head + myLine +
+    `<div class="today-grid" style="margin-top:10px"><div class="slot s9"><b>${g.e}</b>${namesAt(sd, g.e).join(', ') || '-'}</div>
+     <div class="slot s10"><b>${g.l}</b>${namesAt(sd, g.l).join(', ') || '-'}</div></div>
+     ${namesAt(sd,WFH).length ? `<p class="muted" style="margin-top:8px">🏠 재택: ${namesAt(sd,WFH).join(', ')}</p>` : ''}
+     ${namesAt(sd,'휴무').length ? `<p class="muted" style="margin-top:8px">휴무: ${namesAt(sd,'휴무').join(', ')}</p>` : ''}
+     ${xs.map(x => `<div class="xline"><span>🔄 ${exText(x)}</span>${cancelBtn(x, '신청 취소')}</div>`).join('')}
+     ${!xall.length && sd.n ?`<p class="muted" style="margin-top:6px">변경 내역: ${esc(sd.n)}</p>` : ''}
+     ${future ? `<div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-primary" onclick="startSwap('${S.sel}','swap')">🔄 교환 신청</button></div>` : ''}`;
+}
+
+function goMonth(k) { S.ym = k; S.sel = null; renderHome(); }
+function moveMonth(k) { const [y, m] = S.ym.split('-').map(Number); const d = new Date(y, m-1+k, 1); goMonth(iso(d).slice(0,7)); }
+function selDay(d, jump) {
+  S.sel = d;
+  if (jump) S.ym = d.slice(0,7);
+  renderHome();
+  const el = document.getElementById('detail');
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function startSwap(d, kind) { S.form = { date:d, kind: kind || 'swap' }; S.tab = 'swap'; render(); window.scrollTo(0,0); }
+
+/** 내가 부탁했거나 내가 바꿔 준 교환인지 (남의 교환은 표시하지 않음, 2026-12-03 사용자 요청) */
+const mineEx = x => x.who === S.me || x.partner === S.me;
+/** 날짜 상세의 교환 한 줄: "A님이 C님에게 부탁해서 맞바꿨어요" (부탁 · 바꿔 줌 색 이름표) */
+function exText(x) {
+  const tag = (k, t) => `<b>${t}</b>`;   // 이름표 색은 뺌 (사무실 의견, 2026-12-03)
+  if (S.data.staff.includes(x.partner))
+    return `${tag('req', x.who === S.me ? '내가' : esc(x.who) + '님이')} ${tag('help', x.partner === S.me ? '나에게' : esc(x.partner) + '님에게')} 부탁해서 맞바꿨어요`;
+  return `${tag('req', x.who === S.me ? '나' : esc(x.who))} →${esc(x.partner)}${x.partner === '휴무' ? '' : ' 출근'}으로 변경`;
+}
+
+// 날짜 칸 안의 9시·10시 명단 (내 이름 강조)
+function dayBlocks(day) {
+  if (!day) return '';
+  if (day.k === '공휴일') return `<span class="hn">${esc(day.n)}</span>`;
+  if (day.k !== '근무') return '';
+  const g = G(), me = S.me, my = timeOf(day, me);
+  const nm = n => n === me ? `<span class="me">${esc(n)}</span>` : esc(n);
+  const blk = (t, c) => {
+    const ns = namesAt(day, t);
+    if (!ns.length) return '';
+    return `<div class="blk ${c} ${my === t ? 'mine' : ''}">${ns.map(nm).join('<br>')}</div>`;
+  };
+  const off = namesAt(day, '휴무'), wfh = namesAt(day, WFH);
+  return blk(g.e, 'b9') + blk(g.l, 'b10') +
+    (wfh.length ? `<span class="wfh">🏠 ${wfh.map(n => n === me ? `<u>${esc(n)}</u>` : esc(n)).join(',')}</span>` : '') +
+    (off.length ? `<span class="off">휴무 ${off.map(esc).join(',')}</span>` : '');
+}
+
+
+
+// ---------- 🔄 교환 ----------
+function nextWorkday() {
+  for (let i = 0; i < 30; i++) { const d = addDays(S.data.today, i); if (S.map[d] && S.map[d].k === '근무') return d; }
+  return S.data.today;
+}
+function renderSwap() {
+  const g = G(), me = S.me, f = S.form;
+  if (!f.date) f.date = nextWorkday();
+  if (!f.kind) f.kind = 'swap';
+  const day = S.map[f.date], myT = timeOf(day, me);
+  let body = '';
+  if (!day || day.k !== '근무') {
+    body = `<p class="warn" style="margin-top:12px">${day ? esc(dayLabel(day)) + '이라 신청할 수 없어요.' : '당번표 기간 밖 날짜예요.'}</p>`;
+  } else if (myT !== g.e && myT !== g.l && myT !== WFH) {
+    body = `<p class="warn" style="margin-top:12px">이날 나는 ${esc(myT || '당번 없음')}이라 바꿀 게 없어요.</p>`;
+  } else {
+    // 1:1 교환만 (2026-11-30: 휴무 · 나만 시간 변경은 뺌). 재택 금요일이면 상대를 당번 종류별 두 묶음으로
+    const wfhDay = day.t.includes(WFH);
+    body += wfhDay
+      ? `<div class="wfhban">🏠 재택 금요일이에요 · 나는 ${myT === WFH ? '재택' : `${esc(myT)} 출근`}</div>`
+      : `<p class="muted" style="margin-top:10px">이날 나는 ${pill(myT)}</p>`;
+    const groups = { e: [], f: [] };
+    S.data.staff.forEach(n => { if (n === me) return; const t = timeOf(day, n);
+      if (t && t !== myT && (t === g.e || t === g.l || t === WFH)) groups[swapKind(myT, t)].push(n); });
+    const chipsOf = list => list.map(n => `<button class="chip ${f.partner===n?'on':''}" onclick="setForm('partner','${esc(n)}')">${esc(n)}<small>${esc(timeOf(day, n))}</small></button>`).join('');
+    const box = (k, title) => groups[k].length ? `<div class="swgrp"><div class="swgh">${title}<span class="dtag dtag-${k}">${DUTY[k]}</span></div>
+      <div class="chips">${chipsOf(groups[k])}</div></div>` : '';
+    body += `<label class="f">누구와 바꿀까요?</label>` + (wfhDay
+      ? box('e', `${g.e} ↔ ${g.l} 바꾸기`) + box('f', '출근 ↔ 재택 바꾸기')
+      : `<div class="chips">${chipsOf(groups.e)}</div>`);
+    if (!groups.e.length && !groups.f.length) body += `<p class="muted">이날은 바꿀 수 있는 사람이 없어요.</p>`;
+    body += `<label class="f">메모 (선택)</label><input type="text" id="memo" placeholder="예: 병원, 아이 하원" value="${esc(f.memo||'')}" oninput="S.form.memo=this.value">`;
+    // 미리보기
+    let pv = '', ok = false;
+    if (f.partner) {
+      const pt = timeOf(day, f.partner);
+      const again = S.data.ex.find(x => x.d === f.date && x.who === me && x.partner === f.partner && x.row);
+      if (again) pv = `<span class="warn">이날 이미 ${esc(f.partner)}님과 맞바꾼 기록이 있어요.<br>
+        다시 신청하면 원래대로 돌아가지만 갚을 횟수가 1회 더 생겨요.<br>되돌리려면 신청을 취소해 주세요.</span>
+        <div style="margin-top:10px">${cancelBtn(again, '이 신청 취소하기')}</div>`;
+      else if (pt === myT) pv = `<span class="warn">두 사람 모두 ${myT}이라 바뀌는 게 없어요.</span>`;
+      else { ok = true; pv = `나 ${pill(myT)} → ${pill(pt)}<br>${esc(f.partner)} ${pill(pt)} → ${pill(myT)}<br>
+        <span class="owe">${esc(f.partner)}님께 ${DUTY[swapKind(myT, pt)]} 1회 갚을 것이 생겨요.</span>`; }
+    }
+    if (pv) body += `<div class="preview">${pv}</div>`;
+    body += `<p class="muted" style="margin-top:14px">🔒 ${savedPin(me) ? '이 기기에 비밀번호가 저장되어 있어요.' : '신청할 때 본인 비밀번호를 한 번 물어봐요.'}</p>
+      <button class="btn btn-primary" style="margin-top:8px" ${ok?'':'disabled'} onclick="submitSwap()">신청하기</button>`;
+  }
+  // 내 기록 (재택이 쓰이면 당번 종류 꼬리표)
+  const fri = hasFri();
+  const mine =S.data.ex.filter(x => x.who === me || x.partner === me).sort((a,b) => b.d.localeCompare(a.d)).slice(0, 20);
+  const list = mine.length ? mine.map(x => `<div class="row"><span class="date">${md(x.d)}</span><span class="dow">${dow(x.d)}</span>
+      <span style="flex:1;font-size:14px">${roleText(x)}${fri && S.data.staff.includes(x.partner) ? `<span class="dtag dtag-${exKind(x)}">${DUTY[exKind(x)]}</span>` : ''}${x.memo ? `<br><span class="muted">${esc(x.memo)}</span>` : ''}</span>
+      ${cancelBtn(x)}</div>`).join('')
+    : '<p class="muted">아직 기록이 없어요.</p>';
+  $('#view').innerHTML = `<div class="card"><h2>교환 신청</h2>
+      <label class="f" style="margin-top:0">날짜</label><input type="date" value="${f.date}" min="${S.data.today}" onchange="setForm('date', this.value)">${body}</div>
+    <div class="card"><h2>내 교환 기록</h2>${list}</div>`;
+}
+function roleText(x) {
+  const me = S.me;
+  return x.who === me ? (S.data.staff.includes(x.partner) ? `${esc(x.partner)}님과 맞바꿈 (내가 부탁)`
+                       : x.partner === '휴무' ? '휴무' : `${esc(x.partner)} 출근으로 변경`)
+                      : `${esc(x.who)}님이 부탁 → 맞바꿈`;
+}
+// 취소는 부탁한 본인 + 오늘 이후 + 저장 끝난 기록만
+function cancelBtn(x, label) {
+  if (!(x.who === S.me && x.d >= S.data.today && x.row)) return '';
+  return `<button class="x" onclick="delSwap(${x.row},'${x.d}','${esc(x.who)}','${esc(x.partner)}')">${label || '취소'}</button>`;
+}
+function setForm(k, v) {
+  if (k === 'date') S.form = { date:v, kind:S.form.kind, memo:S.form.memo };
+  else if (k === 'kind') S.form = { date:S.form.date, kind:v, memo:S.form.memo };
+  else S.form[k] = v;
+  renderSwap();
+}
+// ---------- 확인 창 · 비밀번호 ----------
+function modal(title, bodyHtml, okText, withInput) {
+  return new Promise(res => {
+    const m = $('#modal');
+    $('#mTitle').textContent = title;
+    $('#mBody').innerHTML = bodyHtml + (withInput ? '<input class="pin" id="mInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off">' : '');
+    $('#mOk').textContent = okText || '확인';
+    m.hidden = false;
+    const inp = $('#mInput'); if (inp) setTimeout(() => inp.focus(), 50);
+    const done = v => { m.hidden = true; $('#mOk').onclick = $('#mCancel').onclick = null; res(v); };
+    $('#mOk').onclick = () => done(withInput ? (inp.value || '').trim() : true);
+    $('#mCancel').onclick = () => done(withInput ? null : false);
+    if (inp) inp.onkeydown = e => { if (e.key === 'Enter') $('#mOk').click(); };
+  });
+}
+const pinKey = n => 'dangbeon_pin_' + n;
+const memPins = {};   // 기기 저장이 막힌 브라우저에서도 이번 접속 동안은 기억
+function savedPin(n) { try { return localStorage.getItem(pinKey(n)) || memPins[n] || null; } catch (e) { return memPins[n] || null; } }
+function keepPin(n, pin) { memPins[n] = pin; try { localStorage.setItem(pinKey(n), pin); } catch (e) {} }
+function forgetPin(n) { delete memPins[n]; try { localStorage.removeItem(pinKey(n)); } catch (e) {} }
+/** 이 기기에 저장된 비밀번호, 없으면 입력받아 서버에서 확인 후 저장 */
+async function getPin() {
+  const me = S.me, saved = savedPin(me);
+  if (saved) return saved;
+  for (let i = 0; i < 3; i++) {
+    const pin = await modal(`${me}님 비밀번호`, `<p>수정하려면 본인 비밀번호(숫자)가 필요해요.<br>이 기기에서는 한 번만 입력하면 돼요.</p>`, '확인', true);
+    if (!pin) return null;
+    try { await call('checkPin', { name: me, pin }); keepPin(me, pin); return pin; }
+    catch (e) { toast(pinError(e)); if (/PIN_UNSET|막혔/.test(e.message)) return null; }
+  }
+  return null;
+}
+function pinError(e) {
+  const m = String(e && e.message || e);
+  if (m.includes('PIN_WRONG')) { forgetPin(S.me); return '비밀번호가 맞지 않아요.'; }
+  if (m.includes('PIN_UNSET')) return '아직 비밀번호가 없어요. 관리자에게 등록을 요청해 주세요.';
+  return m;
+}
+
+// 저장은 뒤에서, 화면은 바로 반영 (실패하면 되돌림)
+const snapshot = () => JSON.parse(JSON.stringify(S.data));
+function restore(snap, e) { setData(snap); toast('⚠ ' + pinError(e)); render(); }
+let refreshTimer = null;
+function refreshQuiet(delay) {   // 서버 계산 결과로 조용히 다시 맞춤
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => call('getData').then(d => { setData(d); saveLocal(d); render(); }).catch(() => {}), delay || 0);
+}
+function applyLocalSwap(x) {
+  const day = S.map[x.d], st = S.data.staff, i = st.indexOf(x.who);
+  if (!day || i < 0) return;
+  if (st.includes(x.partner)) { const j = st.indexOf(x.partner); [day.t[i], day.t[j]] = [day.t[j], day.t[i]]; }
+  else day.t[i] = x.partner;
+}
+async function submitSwap() {
+  const pin = await getPin(); if (!pin) return;
+  const f = S.form, snap = snapshot();
+  const x = { row:null, d:f.date, who:S.me, partner:f.partner, memo:f.memo || '', at:'' };
+  S.data.ex.push(x); applyLocalSwap(x);
+  S.form = {}; toast('신청했어요. 당번표와 캘린더에 반영돼요.'); renderSwap();
+  call('addExchange', { date:x.d, who:x.who, partner:x.partner, memo:x.memo, pin })
+    .then(r => { x.row = r.row; render(); refreshQuiet(1500); })
+    .catch(e => restore(snap, e));
+}
+async function delSwap(row, d, who, partner) {
+  const past = d < S.data.today;
+  if (!await modal(past ? '지난 교환 지우기' : '신청 취소',
+    `<p>${md(d)} (${dow(d)}) 기록을 ${past ? '지울' : '취소할'}까요?</p>` +
+    (past ? '<p class="muted" style="margin-top:6px">지난 날짜라 그날 당번표도 이 교환이 없던 것으로 바뀌어요.</p>' : ''),
+    past ? '지우기' : '취소하기')) return;
+  const pin = await getPin(); if (!pin) return;
+  const snap = snapshot();
+  S.data.ex = S.data.ex.filter(x => x.row !== row);
+  toast(S.data.staff.includes(partner) ? '취소했어요. 이 교환의 갚을 횟수도 없어져요.' : '취소했어요.'); render();
+  call('deleteExchange', { row, date:d, who, partner, pin })
+    .then(() => refreshQuiet(500))
+    .catch(e => restore(snap, e));
+}
+
+// ---------- 🔁 내역 관리 (9시 당번 / 금요일 출근 당번 따로) ----------
+function renderOwe() {
+  const me = S.me, st = S.data.staff, fri = hasFri();
+  if (!fri || !S.oweKind) S.oweKind = 'e';
+  const kind = S.oweKind, bal = balances(kind);
+  const kseg = fri ? `<div class="seg" style="margin-bottom:12px">${['e', 'f'].map(k =>
+    `<button class="${kind===k?'on':''}" onclick="S.oweKind='${k}';renderOwe()">${DUTY[k]}</button>`).join('')}</div>` : '';
+  const cards = st.filter(o => o !== me).map(o => {
+    const v = bal(me, o);
+    const cls = v > 0 ? 'owe' : v < 0 ? 'lend' : 'zero';
+    const txt = v > 0 ? '내가 갚을 횟수' : v < 0 ? '내가 받을 횟수' : '주고받을 것 없음';
+    return `<div class="owecard ${cls}"><div class="who">${esc(o)}</div><div class="num">${Math.abs(v)}<small>회</small></div><div class="lbl">${txt}</div></div>`;
+  }).join('');
+  let all = '';
+  st.forEach((a, i) => st.forEach((c, j) => { if (j <= i) return; const v = bal(a, c);
+    if (v) all += `<div class="row"><span style="flex:1">${esc(v > 0 ? a : c)} <span class="muted">→</span> ${esc(v > 0 ? c : a)}</span><b>${Math.abs(v)}회</b></div>`; }));
+  // 나와 관련된 내역 (교환 부탁 + 지난 부탁·갚음), 고른 당번 종류만
+  const hist = [];
+  S.data.ex.forEach(x => {
+    if (!st.includes(x.partner) || (x.who !== me && x.partner !== me) || exKind(x) !== kind) return;
+    // 내가 부탁한 교환은 지난 날짜여도 여기서 지울 수 있음 (잘못 신청 · 되돌리려다 두 번 신청한 경우)
+    const btn = x.who === me && x.row
+      ? `<button class="x" onclick="delSwap(${x.row},'${x.d}','${esc(x.who)}','${esc(x.partner)}')">지우기</button>` : '';
+    hist.push({ d: x.d, txt: x.who === me ? `${esc(x.partner)}님께 교환 부탁` : `${esc(x.who)}님이 교환 부탁`,
+                v: x.who === me ? '+1 갚을 것' : '+1 받을 것', cls: x.who === me ? 'owe' : 'lend', memo: x.memo, btn });
+  });
+  (S.data.debts || []).forEach(x => {
+    if ((x.debtor !== me && x.lender !== me) || (x.kind || 'e') !== kind) return;
+    const iOwe = x.debtor === me, other = iOwe ? x.lender : x.debtor;
+    if (x.n > 0) hist.push({ d: x.d, txt: `지난 부탁 · ${esc(other)}`, v: iOwe ? `+${x.n} 갚을 것` : `+${x.n} 받을 것`, cls: iOwe ? 'owe' : 'lend', memo: x.memo });
+    else hist.push({ d: x.d, txt: iOwe ? `${esc(other)}님께 갚음` : `${esc(other)}님이 갚음`, v: `${x.n}`, cls: 'zero', memo: x.memo });
+  });
+  hist.sort((a, b) => b.d.localeCompare(a.d));
+  const list = hist.length ? hist.slice(0, 40).map(h => `<div class="row"><span class="date" style="width:52px">${h.d ? md(h.d) : ''}</span>
+      <span style="flex:1;font-size:14px">${h.txt}${h.memo ? `<br><span class="muted">${esc(h.memo)}</span>` : ''}</span>
+      <span class="${h.cls}" style="font-size:13px">${h.v}</span>${h.btn || ''}</div>`).join('') : '<p class="muted">아직 내역이 없어요.</p>';
+  const how = kind === 'f'
+    ? '재택인 사람에게 출근을 부탁하면(또는 내 출근을 재택인 사람에게 부탁하면) 1회 생겨요. 9시 당번과는 따로 세요.'
+    : '교환을 부탁하면 갚을 횟수가 1회 생겨요. 상대가 나에게 부탁하면 서로 지워져요.';
+  $('#view').innerHTML = `<div class="card"><h2>교환 내역 관리</h2>${kseg}<div class="owegrid">${cards}</div>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="S.tab='debt';render()">✍️ 지난 부탁 · 갚은 것 기록하기</button></div>
+    <div class="card"><h2>전체 현황${fri ? ` · ${DUTY[kind]}` : ''}</h2>${all || '<p class="muted">주고받을 것이 없어요.</p>'}</div>
+    <div class="card"><h2>내 내역${fri ? ` · ${DUTY[kind]}` : ''}</h2>${list}
+      <p class="muted" style="margin-top:8px">${how}<br>
+      잘못 신청한 교환은 [지우기]로 지우면 갚을 횟수도 함께 없어져요.</p></div>`;
+}
+
+// ---------- ✍️ 지난 기록 ----------
+function renderDebt() { $('#view').innerHTML = debtCard(); }
+
+// ---------- 📊 통계 ----------
+function renderFair() {
+  const g = G(), me = S.me, st = S.data.staff;
+  if (!S.statRange) S.statRange = 'month';
+  if (S.statPlan === undefined) S.statPlan = false;
+  const today = S.data.today, ym = today.slice(0,7), yr = today.slice(0,4);
+  const cnt = {}; st.forEach(n => cnt[n] = { e:0, l:0, off:0, wfh:0 });
+  S.data.days.forEach(d => {
+    if (d.k !== '근무') return;
+    if (!S.statPlan && d.d > today) return;
+    if (S.statRange === 'month' && d.d.slice(0,7) !== ym) return;
+    if (S.statRange === 'year' && d.d.slice(0,4) !== yr) return;
+    st.forEach((n, i) => { const t = d.t[i]; if (t === g.e) cnt[n].e++; else if (t === g.l) cnt[n].l++; else if (t === '휴무') cnt[n].off++; else if (t === WFH) cnt[n].wfh++; });
+  });
+  const anyWfh = st.some(n => cnt[n].wfh > 0);
+  const es = st.map(n => cnt[n].e), gap = Math.max(...es) - Math.min(...es);
+  const rows = st.map(n => { const c = cnt[n], tot = c.e + c.l || 1;
+    return `<tr><td>${esc(n)}${n===me?' (나)':''}</td><td>${c.e}</td><td>${c.l}</td><td>${c.off}</td>${anyWfh ? `<td>${c.wfh}</td>` : ''}
+      <td style="width:30%"><div class="bar"><i style="width:${c.e/tot*100}%;background:var(--blue)"></i><i style="width:${c.l/tot*100}%;background:var(--orange)"></i></div></td></tr>`; }).join('');
+  const seg = (k, l) => `<button class="${S.statRange===k?'on':''}" onclick="S.statRange='${k}';renderFair()">${l}</button>`;
+  $('#view').innerHTML = `<div class="card"><h2>근무 통계 (${g.e}·${g.l} 근무 횟수)</h2>
+      <div class="seg">${seg('month','이번 달')}${seg('year','올해')}${seg('all','전체')}</div>
+      <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:13px;color:var(--sub)">
+        <input type="checkbox" ${S.statPlan?'checked':''} onchange="S.statPlan=this.checked;renderFair()"> 앞으로 예정된 날도 포함</label>
+      <table class="st"><tr><th></th><th>${g.e}</th><th>${g.l}</th><th>휴무</th>${anyWfh ? '<th>재택</th>' : ''}<th></th></tr>${rows}</table>
+      <p style="margin-top:12px;font-size:14px">${gap <= 1 ? '✅ 고르게 나뉘어 있어요.' : `⚖️ ${g.e} 횟수가 최대 ${gap}회 차이 나요. 길게 보면 맞춰져요.`}</p></div>`;
+}
+
+// ---------- 지난 부탁 · 갚은 것 기록 ----------
+function debtCard() {
+  const me = S.me, f = S.debt || (S.debt = { kind:'old', n:1, duty:'e' });
+  const others = S.data.staff.filter(n => n !== me);
+  const isRepay = f.kind === 'repay', fri = hasFri();
+  if (!fri) f.duty = 'e';
+  const dn = DUTY[f.duty || 'e'];
+  let pv = '';
+  if (f.who) pv = isRepay ? `<span class="lend">${esc(f.who)}님께 받을 ${dn}이 ${f.n}회 줄어요.</span>`
+                          : `<span class="owe">내가 ${esc(f.who)}님께 갚을 ${dn} ${f.n}회로 기록돼요.</span>`;
+  const mine = (S.data.debts || []).filter(x => x.debtor === me || x.lender === me);
+  const list = mine.length ? mine.slice().reverse().map(x => {
+    const tag = fri ? ` <span class="muted">· ${DUTY[x.kind || 'e']}</span>` : '';
+    const txt = (x.n > 0 ? `${esc(x.debtor)} → ${esc(x.lender)} 갚을 것 ${x.n}회` : `${esc(x.debtor)}님이 ${esc(x.lender)}님께 ${-x.n}회 갚음`) + tag;
+    const can = x.by === me && x.row;
+    return `<div class="row"><span class="date" style="width:52px">${x.d ? md(x.d) : ''}</span>
+      <span style="flex:1;font-size:14px">${txt}${x.memo ? `<br><span class="muted">${esc(x.memo)}</span>` : ''}</span>
+      ${can ? `<button class="x" onclick="delDebt(${x.row},'${esc(x.debtor)}','${esc(x.lender)}',${x.n},'${esc(x.by)}')">취소</button>` : ''}</div>`; }).join('')
+    : '<p class="muted">아직 기록이 없어요.</p>';
+  const dutyPick = fri ? `<label class="f">어느 당번인가요?</label><div class="chips">${['e', 'f'].map(k =>
+    `<button class="chip ${f.duty===k?'on':''}" onclick="setDebt('duty','${k}')">${DUTY[k]}</button>`).join('')}</div>` : '';
+  return `<div class="card"><h2>지난 부탁 · 갚은 것 기록</h2><p class="muted" style="margin-bottom:12px">앱을 쓰기 전에 부탁한 것, 앱 밖에서 갚은 것을 적어요. 내역 관리에 바로 합쳐져요.</p>
+    <div class="seg">
+      <button class="${!isRepay?'on':''}" onclick="setDebt('kind','old')">내가 부탁한 것 (앱 이전)</button>
+      <button class="${isRepay?'on':''}" onclick="setDebt('kind','repay')">갚아 받은 것</button></div>
+    ${dutyPick}
+    <label class="f">${isRepay ? '누가 나에게 갚았나요?' : '누구에게 부탁했었나요?'}</label>
+    <div class="chips">${others.map(n => `<button class="chip ${f.who===n?'on':''}" onclick="setDebt('who','${esc(n)}')">${esc(n)}</button>`).join('')}</div>
+    <label class="f">횟수</label>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="chip" onclick="setDebt('n',Math.max(1,S.debt.n-1))">−</button>
+      <b style="font-size:20px;min-width:40px;text-align:center">${f.n}회</b>
+      <button class="chip" onclick="setDebt('n',Math.min(50,S.debt.n+1))">＋</button></div>
+    <label class="f">메모 (선택)</label><input type="text" placeholder="예: 10월 이전 누적분" value="${esc(f.memo||'')}" oninput="S.debt.memo=this.value">
+    ${pv ? `<div class="preview">${pv}</div>` : ''}
+    <p class="muted" style="margin-top:14px">🔒 ${savedPin(me) ? '이 기기에 비밀번호가 저장되어 있어요.' : '기록할 때 본인 비밀번호를 한 번 물어봐요.'}</p>
+    <button class="btn btn-primary" style="margin-top:8px" ${f.who?'':'disabled'} onclick="submitDebt()">기록하기</button>
+    <p class="muted" style="margin-top:10px">${isRepay ? '갚은 기록은 받은 사람이 남겨요.' : '지난 부탁은 부탁한 사람이 기록해요.'}</p>
+    <h2 style="margin-top:18px">나와 관련된 기록</h2>${list}</div>`;
+}
+function setDebt(k, v) { if (k === 'kind') S.debt = { kind:v, n:1, duty:S.debt ? S.debt.duty : 'e' }; else S.debt[k] = v; renderDebt(); }
+async function submitDebt() {
+  const pin = await getPin(); if (!pin) return;
+  const f = S.debt, me = S.me, repay = f.kind === 'repay', snap = snapshot(), duty = f.duty === 'f' ? 'f' : 'e';
+  const p = { kind:f.kind, n:f.n, memo:f.memo || '', by:me, pin, duty, debtor: repay ? f.who : me, lender: repay ? me : f.who };
+  const x = { row:null, d:S.data.today, debtor:p.debtor, lender:p.lender, n: repay ? -p.n : p.n, memo:p.memo, by:me, kind:duty };
+  (S.data.debts = S.data.debts || []).push(x);
+  S.debt = null; toast('기록했어요. 상대 화면에도 반영돼요.'); renderDebt();
+  call('addDebt', p).then(r => { x.row = r.row; if (S.tab === 'debt') renderDebt(); })
+    .catch(e => restore(snap, e));
+}
+async function delDebt(row, debtor, lender, n, by) {
+  if (!await modal('기록 취소', '<p>이 기록을 취소할까요?</p>', '취소하기')) return;
+  const pin = await getPin(); if (!pin) return;
+  const snap = snapshot();
+  S.data.debts = S.data.debts.filter(x => x.row !== row);
+  toast('취소했어요.'); renderDebt();
+  call('deleteDebt', { row, debtor, lender, n, by, pin }).catch(e => restore(snap, e));
+}
+
+load();
+</script>
+</body>
+</html>
